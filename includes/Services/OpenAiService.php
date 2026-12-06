@@ -73,12 +73,12 @@ class OpenAiService
         $agentPrompt = trim((string) ($configuration['agent_prompt'] ?? ''));
         $vectorStoreId = trim((string) ($configuration['vector_store_id'] ?? ''));
         $model = trim((string) ($configuration['model'] ?? ''));
-
         if ($agentPrompt !== '') {
             $payload['instructions'] = $agentPrompt;
         }
 
         $payload['model'] = $model !== '' ? $model : 'gpt-4.1-mini';
+        $payload['store'] = !empty($runtime['store_request']);
 
         if ($vectorStoreId !== '') {
             $payload['tools'] = array(

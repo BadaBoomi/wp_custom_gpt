@@ -613,6 +613,7 @@ class Plugin
         $html .= '    <button type="button" id="wpcgpt-tab-chat-types" class="wpcgpt-tab-button" data-tab="chat-types" role="tab" aria-selected="false">Chat-Typen</button>';
         $html .= '    <button type="button" id="wpcgpt-tab-room-attributes" class="wpcgpt-tab-button" data-tab="room-attributes" role="tab" aria-selected="false">Raum-Attribute</button>';
         $html .= '    <button type="button" id="wpcgpt-tab-appearance" class="wpcgpt-tab-button" data-tab="appearance" role="tab" aria-selected="false">Farben und Schriften</button>';
+        $html .= '    <button type="button" id="wpcgpt-tab-logging-debug" class="wpcgpt-tab-button" data-tab="logging-debug" role="tab" aria-selected="false">Logging &amp; Debug</button>';
         $html .= '  </div>';
         $html .= '  <form id="wpcgpt-settings-form">';
         $html .= '    <section id="wpcgpt-settings-tab-general" class="wpcgpt-settings-tab-panel is-active" data-tab-panel="general" role="tabpanel" aria-labelledby="wpcgpt-tab-general">';
@@ -689,6 +690,11 @@ class Plugin
         $html .= '        <p><label for="wpcgpt-theme-color-assistant-bubble">Bubble Agent</label><br /><input id="wpcgpt-theme-color-assistant-bubble" type="color" value="#cbe3f8" style="width:100%;" /></p>';
         $html .= '        <p><label for="wpcgpt-theme-color-assistant-avatar-bg">Avatar-Hintergrund Agent</label><br /><input id="wpcgpt-theme-color-assistant-avatar-bg" type="color" value="#f3c64b" style="width:100%;" /></p>';
         $html .= '      </div>';
+        $html .= '    </section>';
+        $html .= '    <section id="wpcgpt-settings-tab-logging-debug" class="wpcgpt-settings-tab-panel" data-tab-panel="logging-debug" role="tabpanel" aria-labelledby="wpcgpt-tab-logging-debug" hidden>';
+        $html .= '      <h3>Logging &amp; Debug</h3>';
+        $html .= '      <p><label><input id="wpcgpt-store-request-enabled" type="checkbox" /> OpenAI-Requests speichern (<code>store_request</code>)</label><br />';
+        $html .= '      <span class="description">Steuert, ob Requests bei OpenAI zur Speicherung freigegeben werden.</span></p>';
         $html .= '    </section>';
         $html .= '    <p><button type="submit">Einstellungen speichern</button></p>';
         $html .= '  </form>';

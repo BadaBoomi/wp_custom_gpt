@@ -8,6 +8,7 @@
     var statusEl = document.getElementById('wpcgpt-settings-status');
     var apiKeyInput = document.getElementById('wpcgpt-api-key');
     var transientModeEnabledInput = document.getElementById('wpcgpt-transient-mode-enabled');
+    var storeRequestEnabledInput = document.getElementById('wpcgpt-store-request-enabled');
     var apiKeyCurrentEl = document.getElementById('wpcgpt-api-key-current');
     var configurationRowsEl = document.getElementById('wpcgpt-configuration-rows');
     var configurationAddBtn = document.getElementById('wpcgpt-configuration-add');
@@ -857,6 +858,10 @@
             transientModeEnabledInput.checked = !!(data && data.transient_mode_enabled);
         }
 
+        if (storeRequestEnabledInput) {
+            storeRequestEnabledInput.checked = !!(data && data.store_request);
+        }
+
         if (assistantIconIdInput) {
             assistantIconIdInput.value = String(parseInt((data && data.assistant_icon_id) || 0, 10) || 0);
         }
@@ -900,6 +905,7 @@
             room_attributes: collectRoomAttributes(),
             assistant_icon_id: assistantIconIdInput ? parseInt(assistantIconIdInput.value || '0', 10) || 0 : 0,
             transient_mode_enabled: transientModeEnabledInput ? !!transientModeEnabledInput.checked : false,
+            store_request: storeRequestEnabledInput ? !!storeRequestEnabledInput.checked : false,
             ui_theme: {},
         };
 

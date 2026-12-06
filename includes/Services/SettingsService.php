@@ -13,6 +13,7 @@ class SettingsService
     private const OPTION_CONFIGURATION_ENTRIES = 'wpcgpt_configuration_entries';
     private const OPTION_ROOM_ATTRIBUTES = 'wpcgpt_room_attributes';
     private const OPTION_TRANSIENT_MODE_ENABLED = 'wpcgpt_transient_mode_enabled';
+    private const OPTION_STORE_REQUEST_ENABLED = 'wpcgpt_store_request_enabled';
     private const OPTION_UI_THEME = 'wpcgpt_ui_theme';
 
     /**
@@ -73,6 +74,7 @@ class SettingsService
             'starters' => (string) get_option(self::OPTION_STARTERS, ''),
             'openai_debug_enabled' => $this->toBool(get_option(self::OPTION_OPENAI_DEBUG_ENABLED, '0')),
             'transient_mode_enabled' => $this->isTransientModeEnabled(),
+            'store_request' => $this->isStoreRequestEnabled(),
             'configuration_entries' => $this->getConfigurationEntries(),
             'room_attributes' => $this->getRoomAttributes(),
             'assistant_icon_id' => $assistantIconId,
@@ -114,6 +116,11 @@ class SettingsService
             update_option(self::OPTION_TRANSIENT_MODE_ENABLED, $enabled, false);
         }
 
+        if (array_key_exists('store_request', $payload)) {
+            $enabled = $this->toBool($payload['store_request']) ? '1' : '0';
+            update_option(self::OPTION_STORE_REQUEST_ENABLED, $enabled, false);
+        }
+
         if (array_key_exists('assistant_icon_id', $payload)) {
             $assistantIconId = max(0, (int) $payload['assistant_icon_id']);
             update_option(self::OPTION_ASSISTANT_ICON_ID, $assistantIconId, false);
@@ -146,6 +153,7 @@ class SettingsService
             'starters' => (string) get_option(self::OPTION_STARTERS, ''),
             'openai_debug_enabled' => $this->toBool(get_option(self::OPTION_OPENAI_DEBUG_ENABLED, '0')),
             'transient_mode_enabled' => $this->isTransientModeEnabled(),
+            'store_request' => $this->isStoreRequestEnabled(),
             'assistant_icon_id' => $assistantIconId,
             'assistant_icon_url' => esc_url_raw($assistantIconUrl),
             'ui_theme' => $this->getUiThemeSettings(),
@@ -155,6 +163,11 @@ class SettingsService
     public function isTransientModeEnabled(): bool
     {
         return $this->toBool(get_option(self::OPTION_TRANSIENT_MODE_ENABLED, '0'));
+    }
+
+    public function isStoreRequestEnabled(): bool
+    {
+        return $this->toBool(get_option(self::OPTION_STORE_REQUEST_ENABLED, '0'));
     }
 
     /**
