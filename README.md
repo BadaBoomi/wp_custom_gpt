@@ -107,6 +107,7 @@ Use shortcode `[wp_custom_gpt_settings]` to manage:
 - Room attribute tab with ordered room attribute definitions and visibility control
 - Default assistant icon (upload/select from WordPress media library)
 - Appearance tab for fonts/colors used by chat, chat management and room management
+- `Logging & Debug` tab with the `store_request` option for enabling/disabling OpenAI request storage
 
 Important behavior:
 
@@ -128,6 +129,7 @@ Storage location is WordPress database (`wp_options`) using these option keys:
 - `wpcgpt_assistant_icon_id`
 - `wpcgpt_ui_theme`
 - `wpcgpt_transient_mode_enabled`
+- `wpcgpt_store_request_enabled`
 
 Permission model:
 
@@ -319,6 +321,7 @@ The plugin always sends the selected configuration values to OpenAI per request:
 - `instructions` from configuration `Agent Prompt`
 - `tools.file_search.vector_store_ids[0]` from `Vector-Store-ID` (if provided)
 - `model` from `Modell` (fallback: `gpt-4.1-mini`)
+- `store` from the `store_request` option in the settings UI (disabled by default)
 
 ## Build a loadable WordPress archive
 
