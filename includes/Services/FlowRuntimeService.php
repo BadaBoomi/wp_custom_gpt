@@ -8,7 +8,7 @@ use WpCustomGpt\Services\FlowFileService;
 
 class FlowRuntimeService
 {
-    private const MAX_CODE_BYTES = 64000;
+    private const MAX_CODE_BYTES = 128000;
 
     private FlowCodeRepository $flowCodeRepository;
     private FlowFileService $flowFileService;
