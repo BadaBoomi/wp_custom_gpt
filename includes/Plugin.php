@@ -579,7 +579,14 @@ class Plugin
         $html .= '    <textarea id="wpcgpt-message-input" rows="4" placeholder="Nachricht eingeben" style="width:100%;max-width:100%;box-sizing:border-box;"></textarea>';
         $html .= '  </div>';
         $html .= '  <div class="wpcgpt-create">';
-        $html .= '    <button type="button" id="wpcgpt-send-message">Senden</button>';
+        $html .= '    <div class="wpcgpt-chat-controls">';
+        $html .= '      <button type="button" id="wpcgpt-send-message">Senden</button>';
+        $html .= '      <button type="button" id="wpcgpt-export-pdf" class="wpcgpt-export-button" aria-label="Chatverlauf als PDF exportieren" title="Chatverlauf als PDF exportieren">';
+        $html .= '        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">';
+        $html .= '          <path d="M7 3.75h7l4 4v4M14 3.75v4h4M5 11.75v7.5c0 .55.45 1 1 1h8M3.75 16h6.5M7 12.75v6.5M17 14.25v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />';
+        $html .= '        </svg>';
+        $html .= '      </button>';
+        $html .= '    </div>';
         $html .= '  </div>';
         $html .= '  <p id="wpcgpt-status" aria-live="polite"></p>';
         $html .= '</div>';

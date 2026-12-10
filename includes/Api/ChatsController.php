@@ -88,6 +88,14 @@ class ChatsController
             ),
         ));
 
+        register_rest_route(self::NAMESPACE, '/chats/(?P<chatId>\\d+)/messages/export', array(
+            array(
+                'methods' => 'GET',
+                'callback' => array($this, 'listAllMessagesForChat'),
+                'permission_callback' => array($this, 'isLoggedIn'),
+            ),
+        ));
+
         register_rest_route(self::NAMESPACE, '/chats/(?P<chatId>\\d+)/send', array(
             array(
                 'methods' => 'POST',
@@ -350,6 +358,12 @@ class ChatsController
 
         $limit = min(self::MAX_MESSAGES_LIMIT, $requestedLimit);
         return $this->chatRepository->listRecentMessagesForChat($chatId, (int) get_current_user_id(), $limit);
+    }
+
+    public function listAllMessagesForChat(WP_REST_Request $request): array
+    {
+        $chatId = (int) $request->get_param('chatId');
+        return $this->chatRepository->listMessagesForChat($chatId, (int) get_current_user_id());
     }
 
     public function addMessage(WP_REST_Request $request)

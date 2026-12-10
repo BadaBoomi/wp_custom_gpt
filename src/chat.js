@@ -51,6 +51,7 @@ import DOMPurify from 'dompurify';
     var statusEl = document.getElementById('wpcgpt-status');
     var actionButtonsEl = document.getElementById('wpcgpt-action-buttons');
     var sendMessageBtn = document.getElementById('wpcgpt-send-message');
+    var exportPdfBtn = document.getElementById('wpcgpt-export-pdf');
     var backChatsLink = document.getElementById('wpcgpt-back-chats');
     var messageInput = document.getElementById('wpcgpt-message-input');
     var roomLabelEl = document.getElementById('wpcgpt-room-label');
@@ -432,6 +433,96 @@ import DOMPurify from 'dompurify';
             });
     }
 
+    function exportChatAsPdf() {
+        var printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            setStatus('Der PDF-Export wurde vom Browser blockiert.', true);
+            return;
+        }
+
+        exportPdfBtn.disabled = true;
+        setStatus('Chatverlauf wird für den PDF-Export vorbereitet...', false);
+
+        var messagesPromise = transientMode
+            ? Promise.resolve(transientMessages)
+            : request('/chats/' + chatId + '/messages/export', { method: 'GET' });
+
+        messagesPromise
+            .then(function (messages) {
+                var printDocument = printWindow.document;
+                printDocument.open();
+                printDocument.write('<!doctype html><html><head><meta charset="utf-8"><title>Chatverlauf</title></head><body></body></html>');
+                printDocument.close();
+
+                var style = printDocument.createElement('style');
+                style.textContent = '@page{margin:18mm}body{font:12pt/1.45 Arial,sans-serif;color:#1f2933;margin:0}header{border-bottom:1px solid #cfd8e3;margin-bottom:18px;padding-bottom:10px}h1{font-size:20pt;margin:0 0 4px}header p{color:#5f6b76;margin:0}.message{border:1px solid #cfd8e3;border-radius:6px;margin:0 0 12px;padding:10px 12px;break-inside:avoid}.message--assistant{background:#f2f6fa}.message__meta{color:#5f6b76;display:flex;font-size:9pt;justify-content:space-between;margin-bottom:6px}.message__content p{margin:0 0 8px}.message__content p:last-child{margin-bottom:0}.message__content pre{background:#f3f6fb;overflow-wrap:anywhere;padding:8px;white-space:pre-wrap}.message__content table{border-collapse:collapse;max-width:100%}.message__content th,.message__content td{border:1px solid #cfd8e3;padding:4px 6px}.message__content img{max-width:100%}';
+                printDocument.head.appendChild(style);
+
+                var header = printDocument.createElement('header');
+                var title = printDocument.createElement('h1');
+                title.textContent = 'Chatverlauf';
+                header.appendChild(title);
+                if (roomLabelEl && roomLabelEl.textContent.trim()) {
+                    var roomLabel = printDocument.createElement('p');
+                    roomLabel.textContent = roomLabelEl.textContent.trim();
+                    header.appendChild(roomLabel);
+                }
+                printDocument.body.appendChild(header);
+
+                if (!messages.length) {
+                    var empty = printDocument.createElement('p');
+                    empty.textContent = 'Noch keine Nachrichten.';
+                    printDocument.body.appendChild(empty);
+                }
+
+                messages.forEach(function (message) {
+                    var contentText = message.content || '';
+                    if (message.role === 'assistant') {
+                        contentText = normalizeEscapedLineBreaks(contentText);
+                        contentText = extractInlineResponseButtons(contentText).cleanedText;
+                    }
+                    contentText = stripSetDirectives(contentText);
+                    if (!contentText.trim()) {
+                        return;
+                    }
+
+                    var article = printDocument.createElement('article');
+                    article.className = 'message message--' + (message.role === 'assistant' ? 'assistant' : 'user');
+                    var meta = printDocument.createElement('div');
+                    meta.className = 'message__meta';
+                    var role = printDocument.createElement('strong');
+                    role.textContent = message.role === 'assistant' ? 'Assistent' : 'Du';
+                    meta.appendChild(role);
+                    var timeText = formatMessageTime(message.created_at);
+                    if (timeText) {
+                        var time = printDocument.createElement('time');
+                        time.textContent = timeText;
+                        meta.appendChild(time);
+                    }
+                    article.appendChild(meta);
+
+                    var content = printDocument.createElement('div');
+                    content.className = 'message__content';
+                    content.innerHTML = renderMarkdown(contentText);
+                    article.appendChild(content);
+                    printDocument.body.appendChild(article);
+                });
+
+                printWindow.focus();
+                window.setTimeout(function () {
+                    printWindow.print();
+                }, 250);
+                setStatus('PDF-Export bereit.', false);
+            })
+            .catch(function (error) {
+                printWindow.close();
+                setStatus(error.message, true);
+            })
+            .finally(function () {
+                exportPdfBtn.disabled = false;
+            });
+    }
+
     function goBackToChats(event) {
         if (transientMode) {
             return;
@@ -539,6 +630,7 @@ import DOMPurify from 'dompurify';
     });
 
     backChatsLink.addEventListener('click', goBackToChats);
+    exportPdfBtn.addEventListener('click', exportChatAsPdf);
     messageOutput.addEventListener('scroll', function () {
         shouldStickToBottom = isNearBottom();
     });

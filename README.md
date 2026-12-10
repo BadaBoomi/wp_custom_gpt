@@ -1,11 +1,11 @@
 # wp_custom_gpt
 
-WordPress plugin scaffold for porting core functionality from pwa_custom_gpt.
+WordPress plugin for providing ai and/or rule-based chat workflows
 
 ## Current implementation status
 
 - Plugin bootstrap and activation hook
-- Database migration with core tables:
+- Database with core tables:
   - `wpcgpt_rooms`
   - `wpcgpt_chats`
   - `wpcgpt_messages`
@@ -26,6 +26,7 @@ WordPress plugin scaffold for porting core functionality from pwa_custom_gpt.
   - `GET /wp-json/wp-custom-gpt/v1/rooms/{roomId}/chats`
   - `POST /wp-json/wp-custom-gpt/v1/rooms/{roomId}/chats`
   - `GET /wp-json/wp-custom-gpt/v1/chats/{chatId}/messages`
+  - `GET /wp-json/wp-custom-gpt/v1/chats/{chatId}/messages/export` (complete chat history for PDF export)
   - `POST /wp-json/wp-custom-gpt/v1/chats/{chatId}/messages`
   - `POST /wp-json/wp-custom-gpt/v1/chats/{chatId}/send` (stores user message, calls OpenAI, stores assistant message)
   - `POST /wp-json/wp-custom-gpt/v1/transient/send` (Transient Mode only; non-persistent conversation turn)
@@ -58,6 +59,8 @@ WordPress plugin scaffold for porting core functionality from pwa_custom_gpt.
 [wp_custom_gpt_chat chats_page="/chat-verwaltung/" width="100%" max_width="1200px"]
 ```
 
+On the single-chat page, use the PDF icon beside **Senden** to open a print-ready view of the complete conversation. Choose **Save as PDF** in the browser's print dialog. In Transient Mode, the export contains the current session's conversation.
+
 The app shortcodes support these sizing attributes:
 
 - `width` (default `100%`)
@@ -80,7 +83,7 @@ Optional Transient Mode usage (no room, no persistence):
 
 Shortcode page targets accept:
 
-- absolute URL (for example `https://localhost/eure-welt-ev/chat-verwaltung/`)
+- absolute URL (for example `https://localhost/my-great-site/chat-verwaltung/`)
 - path or slug (for example `/chat-verwaltung/` or `chat-verwaltung`)
 - WordPress page ID (for example `42`)
 

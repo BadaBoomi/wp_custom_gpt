@@ -133,6 +133,22 @@
     min-height: 80px;
 }
 
+.wpcgpt-app .wpcgpt-chat-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.wpcgpt-app .wpcgpt-export-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+}
+
 .wpcgpt-chat-window .wpcgpt-chat-empty {
     color: #e6ecf5;
     font-size: 14px;
