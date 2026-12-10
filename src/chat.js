@@ -443,6 +443,16 @@ import DOMPurify from 'dompurify';
         exportPdfBtn.disabled = true;
         setStatus('Chatverlauf wird für den PDF-Export vorbereitet...', false);
 
+        var chatTitle = String(root.getAttribute('data-chat-title') || '').trim();
+        if (!chatTitle) {
+            chatTitle = transientMode ? 'Transient Mode' : 'Chat ' + String(chatId);
+        }
+        var chatLabel = 'Chat: ' + chatTitle;
+        var escapedFooterLabel = chatLabel
+            .replace(/\\/g, '\\\\')
+            .replace(/"/g, '\\"')
+            .replace(/[\r\n\f]/g, ' ');
+
         var messagesPromise = transientMode
             ? Promise.resolve(transientMessages)
             : request('/chats/' + chatId + '/messages/export', { method: 'GET' });
@@ -451,16 +461,17 @@ import DOMPurify from 'dompurify';
             .then(function (messages) {
                 var printDocument = printWindow.document;
                 printDocument.open();
-                printDocument.write('<!doctype html><html><head><meta charset="utf-8"><title>Chatverlauf</title></head><body></body></html>');
+                printDocument.write('<!doctype html><html><head><meta charset="utf-8"><title></title></head><body></body></html>');
                 printDocument.close();
+                printDocument.title = chatLabel;
 
                 var style = printDocument.createElement('style');
-                style.textContent = '@page{margin:18mm}body{font:12pt/1.45 Arial,sans-serif;color:#1f2933;margin:0}header{border-bottom:1px solid #cfd8e3;margin-bottom:18px;padding-bottom:10px}h1{font-size:20pt;margin:0 0 4px}header p{color:#5f6b76;margin:0}.message{border:1px solid #cfd8e3;border-radius:6px;margin:0 0 12px;padding:10px 12px;break-inside:avoid}.message--assistant{background:#f2f6fa}.message__meta{color:#5f6b76;display:flex;font-size:9pt;justify-content:space-between;margin-bottom:6px}.message__content p{margin:0 0 8px}.message__content p:last-child{margin-bottom:0}.message__content pre{background:#f3f6fb;overflow-wrap:anywhere;padding:8px;white-space:pre-wrap}.message__content table{border-collapse:collapse;max-width:100%}.message__content th,.message__content td{border:1px solid #cfd8e3;padding:4px 6px}.message__content img{max-width:100%}';
+                style.textContent = '@page{margin:18mm;@bottom-left{content:"' + escapedFooterLabel + '";color:#5f6b76;font:9pt Arial,sans-serif}}body{font:12pt/1.45 Arial,sans-serif;color:#1f2933;margin:0}header{border-bottom:1px solid #cfd8e3;margin-bottom:14px;padding-bottom:8px}h1{font-size:20pt;margin:0 0 4px}header p{color:#5f6b76;margin:0}.message{border:1px solid #cfd8e3;border-radius:6px;margin:0 0 12px;padding:10px 12px}.message--assistant{background:#f2f6fa}.message__meta{color:#5f6b76;display:flex;font-size:9pt;justify-content:space-between;margin-bottom:6px}.message__content p{margin:0 0 8px}.message__content p:last-child{margin-bottom:0}.message__content pre{background:#f3f6fb;overflow-wrap:anywhere;padding:8px;white-space:pre-wrap}.message__content table{border-collapse:collapse;max-width:100%}.message__content th,.message__content td{border:1px solid #cfd8e3;padding:4px 6px}.message__content img{max-width:100%}';
                 printDocument.head.appendChild(style);
 
                 var header = printDocument.createElement('header');
                 var title = printDocument.createElement('h1');
-                title.textContent = 'Chatverlauf';
+                title.textContent = chatLabel;
                 header.appendChild(title);
                 if (roomLabelEl && roomLabelEl.textContent.trim()) {
                     var roomLabel = printDocument.createElement('p');

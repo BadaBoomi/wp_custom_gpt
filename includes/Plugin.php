@@ -537,6 +537,7 @@ class Plugin
         $assistantIconUrl = (string) $frontendUiConfig['assistant_icon_url'];
         $roomAttributesJson = $this->encodeRoomAttributes();
         $transientPrompt = '';
+        $chatTitle = '';
 
         if ($useTransientMode) {
             $entry = $settingsService->findConfigurationEntryById($transientConfigId);
@@ -554,6 +555,9 @@ class Plugin
         if (!$useTransientMode) {
             $chatRepository = new ChatRepository();
             $chat = $chatRepository->getChatForUser($chatId, (int) get_current_user_id());
+            if (is_array($chat)) {
+                $chatTitle = (string) ($chat['title'] ?? '');
+            }
             if (is_array($chat) && !empty($chat['config_icon_url'])) {
                 $assistantIconUrl = esc_url_raw((string) $chat['config_icon_url']);
             }
@@ -563,7 +567,7 @@ class Plugin
         wp_enqueue_style(self::CHAT_STYLE_HANDLE);
 
         $html = '';
-        $html .= '<div id="wpcgpt-chat-app" class="wpcgpt-app" style="' . esc_attr($containerStyle) . '" data-chat-id="' . esc_attr((string) $chatId) . '" data-room-id="' . esc_attr((string) $roomId) . '" data-chats-page="' . esc_attr($chatsPage) . '" data-assistant-icon-url="' . esc_attr($assistantIconUrl) . '" data-transient-mode="' . ($useTransientMode ? '1' : '0') . '" data-transient-config-id="' . esc_attr((string) $transientConfigId) . '" data-transient-prompt="' . esc_attr($transientPrompt) . '" data-room-attributes="' . esc_attr($roomAttributesJson) . '">';
+        $html .= '<div id="wpcgpt-chat-app" class="wpcgpt-app" style="' . esc_attr($containerStyle) . '" data-chat-id="' . esc_attr((string) $chatId) . '" data-chat-title="' . esc_attr($chatTitle) . '" data-room-id="' . esc_attr((string) $roomId) . '" data-chats-page="' . esc_attr($chatsPage) . '" data-assistant-icon-url="' . esc_attr($assistantIconUrl) . '" data-transient-mode="' . ($useTransientMode ? '1' : '0') . '" data-transient-config-id="' . esc_attr((string) $transientConfigId) . '" data-transient-prompt="' . esc_attr($transientPrompt) . '" data-room-attributes="' . esc_attr($roomAttributesJson) . '">';
         $html .= '  <div class="wpcgpt-header">';
         $html .= '    <h2>' . ($useTransientMode ? 'Chat (Transient Mode)' : 'Chat') . '</h2>';
         $html .= '    <div class="wpcgpt-header-actions">';
