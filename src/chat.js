@@ -66,10 +66,24 @@ import DOMPurify from 'dompurify';
     var lastMessageCount = 0;
     var shouldStickToBottom = true;
     var transientMessages = [];
+    var chatInputLocked = false;
 
     function setStatus(message, isError) {
         statusEl.textContent = message;
         statusEl.style.color = isError ? 'var(--wpcgpt-color-error)' : 'var(--wpcgpt-color-success)';
+    }
+
+    function lockChatInput(message) {
+        chatInputLocked = true;
+        if (messageInput) {
+            messageInput.disabled = true;
+        }
+        if (sendMessageBtn) {
+            sendMessageBtn.disabled = true;
+        }
+        if (message) {
+            setStatus(message, true);
+        }
     }
 
     function request(path, options) {
@@ -86,7 +100,9 @@ import DOMPurify from 'dompurify';
         return fetch(WPCGPT_CHAT_CONFIG.restBase + path, requestOptions).then(function (response) {
             return response.json().then(function (body) {
                 if (!response.ok) {
-                    throw new Error((body && body.message) || 'Anfrage fehlgeschlagen.');
+                    var error = new Error((body && body.message) || 'Anfrage fehlgeschlagen.');
+                    error.code = body && body.code ? String(body.code) : '';
+                    throw error;
                 }
                 return body;
             });
@@ -397,15 +413,21 @@ import DOMPurify from 'dompurify';
             return Promise.resolve(transientMessages);
         }
 
-        setStatus('Nachrichten werden geladen...', false);
+        if (!chatInputLocked) {
+            setStatus('Nachrichten werden geladen...', false);
+        }
         return request('/chats/' + chatId + '/messages?limit=150', { method: 'GET' })
             .then(function (messages) {
                 renderMessages(messages);
-                setStatus('Nachrichten geladen.', false);
+                if (!chatInputLocked) {
+                    setStatus('Nachrichten geladen.', false);
+                }
                 return messages;
             })
             .catch(function (error) {
-                setStatus(error.message, true);
+                if (!chatInputLocked) {
+                    setStatus(error.message, true);
+                }
                 return [];
             });
     }
@@ -430,6 +452,22 @@ import DOMPurify from 'dompurify';
             })
             .catch(function () {
                 roomLabelEl.textContent = 'Raum: #' + String(roomId);
+            });
+    }
+
+    function loadChatFlowState() {
+        if (transientMode) {
+            return;
+        }
+
+        request('/chats/' + chatId, { method: 'GET' })
+            .then(function (chat) {
+                if (chat && chat.flow_ai_fallback_blocked) {
+                    lockChatInput('Der Flow ist beendet oder abgebrochen. Der AI-Fallback ist deaktiviert; in diesem Chat sind keine weiteren Nachrichten möglich.');
+                }
+            })
+            .catch(function (error) {
+                setStatus(error.message, true);
             });
     }
 
@@ -560,6 +598,10 @@ import DOMPurify from 'dompurify';
     }
 
     sendMessageBtn.addEventListener('click', function () {
+        if (chatInputLocked) {
+            return;
+        }
+
         var message = (messageInput.value || '').trim();
         if (!message) {
             setStatus('Bitte eine Nachricht eingeben.', true);
@@ -630,11 +672,16 @@ import DOMPurify from 'dompurify';
                 loadMessages();
             })
             .catch(function (error) {
-                setStatus(error.message, true);
-                loadMessages();
+                loadMessages().then(function () {
+                    if (error.code === 'flow_ai_fallback_disabled') {
+                        lockChatInput(error.message);
+                        return;
+                    }
+                    setStatus(error.message, true);
+                });
             })
             .finally(function () {
-                if (sendMessageBtn) {
+                if (sendMessageBtn && !chatInputLocked) {
                     sendMessageBtn.disabled = false;
                 }
             });
@@ -647,6 +694,7 @@ import DOMPurify from 'dompurify';
     });
 
     loadRoomLabel();
+    loadChatFlowState();
     loadMessages().then(function (messages) {
         if (!messages.length) {
             prefillConfigurationPrompt();

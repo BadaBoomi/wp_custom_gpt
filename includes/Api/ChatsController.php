@@ -300,11 +300,14 @@ class ChatsController
     public function getChat(WP_REST_Request $request)
     {
         $chatId = (int) $request->get_param('chatId');
-        $chat = $this->chatRepository->getChatForUser($chatId, (int) get_current_user_id());
+        $userId = (int) get_current_user_id();
+        $chat = $this->chatRepository->getChatForUser($chatId, $userId);
 
         if (!$chat) {
             return new WP_Error('chat_not_found', 'Chat nicht gefunden.', array('status' => 404));
         }
+
+        $chat['flow_ai_fallback_blocked'] = $this->flowSessionRepository->isAiFallbackBlocked($chatId, $userId);
 
         return rest_ensure_response($chat);
     }
@@ -382,6 +385,13 @@ class ChatsController
             return new WP_Error('invalid_role', 'Rolle muss user, assistant oder system sein.', array('status' => 400));
         }
 
+        if ($role === 'user') {
+            $fallbackError = $this->getAiFallbackDisabledError($chatId, (int) get_current_user_id());
+            if (is_wp_error($fallbackError)) {
+                return $fallbackError;
+            }
+        }
+
         $message = $this->chatRepository->addMessage($chatId, (int) get_current_user_id(), $role, $content);
 
         if (!$message) {
@@ -407,12 +417,33 @@ class ChatsController
             return new WP_Error('chat_not_found', 'Chat nicht gefunden.', array('status' => 404));
         }
 
+        $fallbackError = $this->getAiFallbackDisabledError($chatId, $userId);
+        if (is_wp_error($fallbackError)) {
+            return $fallbackError;
+        }
+
+        $activeSession = $this->flowSessionRepository->getActiveForChat($chatId, $userId);
+
+        if (!$activeSession && $this->flowSessionRepository->hasPendingAiFallback($chatId, $userId)) {
+            $aiFallbackEnabled = $this->settingsService->isAiFallbackEnabled();
+            if ($aiFallbackEnabled) {
+                if (!$this->flowSessionRepository->consumePendingAiFallback($chatId, $userId)) {
+                    return new WP_Error('flow_fallback_state_not_updated', 'Flow-Fallback-Status konnte nicht aktualisiert werden.', array('status' => 500));
+                }
+            } else {
+                if (!$this->flowSessionRepository->blockAiFallback($chatId, $userId)) {
+                    return new WP_Error('flow_fallback_state_not_updated', 'Flow-Fallback-Status konnte nicht aktualisiert werden.', array('status' => 500));
+                }
+
+                return $this->getAiFallbackDisabledError($chatId, $userId);
+            }
+        }
+
         $savedUserMessage = $this->chatRepository->addMessage($chatId, $userId, 'user', $message, true);
         if (!$savedUserMessage) {
             return new WP_Error('save_failed', 'Benutzernachricht konnte nicht gespeichert werden.', array('status' => 500));
         }
 
-        $activeSession = $this->flowSessionRepository->getActiveForChat($chatId, $userId);
         if ($activeSession) {
             $flowResult = $this->flowRuntimeService->runTurn(
                 (string) $activeSession['flow_type'],
@@ -774,6 +805,32 @@ class ChatsController
             'conversation_id' => $conversationId !== '' ? $conversationId : null,
             'room_attributes' => is_array($roomAttributes) ? $roomAttributes : array(),
         );
+    }
+
+    private function getAiFallbackDisabledError(int $chatId, int $userId): ?WP_Error
+    {
+        $error = new WP_Error(
+            'flow_ai_fallback_disabled',
+            'Der Flow ist beendet oder abgebrochen. Der AI-Fallback ist deaktiviert; in diesem Chat sind keine weiteren Nachrichten möglich.',
+            array('status' => 409)
+        );
+
+        if ($this->flowSessionRepository->isAiFallbackBlocked($chatId, $userId)) {
+            return $error;
+        }
+
+        if (
+            !$this->flowSessionRepository->hasPendingAiFallback($chatId, $userId)
+            || $this->settingsService->isAiFallbackEnabled()
+        ) {
+            return null;
+        }
+
+        if (!$this->flowSessionRepository->blockAiFallback($chatId, $userId)) {
+            return new WP_Error('flow_fallback_state_not_updated', 'Flow-Fallback-Status konnte nicht aktualisiert werden.', array('status' => 500));
+        }
+
+        return $error;
     }
 
     private function buildOpenAiHistory(int $chatId, int $userId, string $currentMessage, array $requestContext): array

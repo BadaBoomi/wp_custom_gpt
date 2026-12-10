@@ -8,6 +8,7 @@ class SettingsService
     private const OPTION_API_KEY = 'wpcgpt_api_key';
     private const OPTION_STARTERS = 'wpcgpt_starters';
     private const OPTION_OPENAI_DEBUG_ENABLED = 'wpcgpt_openai_debug_enabled';
+    private const OPTION_AI_FALLBACK_ENABLED = 'wpcgpt_ai_fallback_enabled';
     private const OPTION_ASSISTANT_ICON_URL = 'wpcgpt_assistant_icon_url';
     private const OPTION_ASSISTANT_ICON_ID = 'wpcgpt_assistant_icon_id';
     private const OPTION_CONFIGURATION_ENTRIES = 'wpcgpt_configuration_entries';
@@ -73,6 +74,7 @@ class SettingsService
         return array(
             'starters' => (string) get_option(self::OPTION_STARTERS, ''),
             'openai_debug_enabled' => $this->toBool(get_option(self::OPTION_OPENAI_DEBUG_ENABLED, '0')),
+            'ai_fallback_enabled' => $this->isAiFallbackEnabled(),
             'transient_mode_enabled' => $this->isTransientModeEnabled(),
             'store_request' => $this->isStoreRequestEnabled(),
             'configuration_entries' => $this->getConfigurationEntries(),
@@ -109,6 +111,11 @@ class SettingsService
         if (array_key_exists('openai_debug_enabled', $payload)) {
             $enabled = $this->toBool($payload['openai_debug_enabled']) ? '1' : '0';
             update_option(self::OPTION_OPENAI_DEBUG_ENABLED, $enabled, false);
+        }
+
+        if (array_key_exists('ai_fallback_enabled', $payload)) {
+            $enabled = $this->toBool($payload['ai_fallback_enabled']) ? '1' : '0';
+            update_option(self::OPTION_AI_FALLBACK_ENABLED, $enabled, false);
         }
 
         if (array_key_exists('transient_mode_enabled', $payload)) {
@@ -152,6 +159,7 @@ class SettingsService
             'api_key' => (string) get_option(self::OPTION_API_KEY, ''),
             'starters' => (string) get_option(self::OPTION_STARTERS, ''),
             'openai_debug_enabled' => $this->toBool(get_option(self::OPTION_OPENAI_DEBUG_ENABLED, '0')),
+            'ai_fallback_enabled' => $this->isAiFallbackEnabled(),
             'transient_mode_enabled' => $this->isTransientModeEnabled(),
             'store_request' => $this->isStoreRequestEnabled(),
             'assistant_icon_id' => $assistantIconId,
@@ -163,6 +171,11 @@ class SettingsService
     public function isTransientModeEnabled(): bool
     {
         return $this->toBool(get_option(self::OPTION_TRANSIENT_MODE_ENABLED, '0'));
+    }
+
+    public function isAiFallbackEnabled(): bool
+    {
+        return $this->toBool(get_option(self::OPTION_AI_FALLBACK_ENABLED, '0'));
     }
 
     public function isStoreRequestEnabled(): bool

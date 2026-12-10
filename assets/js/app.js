@@ -35,10 +35,21 @@
 
     var selectedRoomId = null;
     var selectedChatId = null;
+    var selectedChatInputLocked = false;
 
     function setStatus(message, isError) {
         statusEl.textContent = message;
         statusEl.style.color = isError ? '#b00020' : '#2d6a4f';
+    }
+
+    function setChatInputLocked(locked) {
+        selectedChatInputLocked = locked;
+        if (messageInput) {
+            messageInput.disabled = locked;
+        }
+        if (sendMessageBtn) {
+            sendMessageBtn.disabled = locked;
+        }
     }
 
     function request(path, options) {
@@ -56,7 +67,9 @@
             return response.json().then(function (body) {
                 if (!response.ok) {
                     var message = (body && body.message) || 'Anfrage fehlgeschlagen.';
-                    throw new Error(message);
+                    var error = new Error(message);
+                    error.code = body && body.code ? String(body.code) : '';
+                    throw error;
                 }
                 return body;
             });
@@ -131,7 +144,9 @@
             openBtn.style.marginLeft = '8px';
             openBtn.addEventListener('click', function () {
                 selectedChatId = chat.id;
+                setChatInputLocked(false);
                 setStatus('Ausgewaehlter Chat: ' + chat.title, false);
+                loadChatFlowState(chat.id);
                 loadMessages(chat.id);
             });
 
@@ -164,6 +179,25 @@
             })
             .catch(function (error) {
                 setStatus(error.message, true);
+            });
+    }
+
+    function loadChatFlowState(chatId) {
+        request('/chats/' + chatId, { method: 'GET' })
+            .then(function (chat) {
+                if (selectedChatId !== chatId) {
+                    return;
+                }
+
+                if (chat && chat.flow_ai_fallback_blocked) {
+                    setChatInputLocked(true);
+                    setStatus('Der Flow ist beendet oder abgebrochen. Der AI-Fallback ist deaktiviert; in diesem Chat sind keine weiteren Nachrichten möglich.', true);
+                }
+            })
+            .catch(function (error) {
+                if (selectedChatId === chatId) {
+                    setStatus(error.message, true);
+                }
             });
     }
 
@@ -240,6 +274,10 @@
             return;
         }
 
+        if (selectedChatInputLocked) {
+            return;
+        }
+
         var message = (messageInput.value || '').trim();
         if (!message) {
             setStatus('Bitte eine Nachricht eingeben.', true);
@@ -258,6 +296,9 @@
                 loadMessages(selectedChatId);
             })
             .catch(function (error) {
+                if (error.code === 'flow_ai_fallback_disabled') {
+                    setChatInputLocked(true);
+                }
                 setStatus(error.message, true);
             });
     });

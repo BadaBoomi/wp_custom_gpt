@@ -6,6 +6,9 @@ use wpdb;
 
 class FlowSessionRepository
 {
+    private const AI_FALLBACK_PENDING_KEY = '_wpcgpt_ai_fallback_pending';
+    private const AI_FALLBACK_BLOCKED_KEY = '_wpcgpt_ai_fallback_blocked';
+
     private wpdb $wpdb;
     private string $table;
 
@@ -93,8 +96,46 @@ class FlowSessionRepository
         return $this->setStatus($sessionId, $userId, 'running', $state);
     }
 
+    public function hasPendingAiFallback(int $chatId, int $userId): bool
+    {
+        $session = $this->findByChatForUser($chatId, $userId);
+        if (!$session || !in_array($session['status'], array('completed', 'aborted'), true)) {
+            return false;
+        }
+
+        return !empty($session['state'][self::AI_FALLBACK_PENDING_KEY]);
+    }
+
+    public function isAiFallbackBlocked(int $chatId, int $userId): bool
+    {
+        $session = $this->findByChatForUser($chatId, $userId);
+        if (!$session || !in_array($session['status'], array('completed', 'aborted'), true)) {
+            return false;
+        }
+
+        return !empty($session['state'][self::AI_FALLBACK_BLOCKED_KEY]);
+    }
+
+    public function consumePendingAiFallback(int $chatId, int $userId): bool
+    {
+        return $this->updateAiFallbackState($chatId, $userId, false);
+    }
+
+    public function blockAiFallback(int $chatId, int $userId): bool
+    {
+        return $this->updateAiFallbackState($chatId, $userId, true);
+    }
+
     private function setStatus(int $sessionId, int $userId, string $status, array $state): bool
     {
+        if (in_array($status, array('completed', 'aborted'), true)) {
+            $state[self::AI_FALLBACK_PENDING_KEY] = true;
+            unset($state[self::AI_FALLBACK_BLOCKED_KEY]);
+        } else {
+            unset($state[self::AI_FALLBACK_PENDING_KEY]);
+            unset($state[self::AI_FALLBACK_BLOCKED_KEY]);
+        }
+
         $stateJson = wp_json_encode($state);
         if (!is_string($stateJson)) {
             $stateJson = '{}';
@@ -112,6 +153,46 @@ class FlowSessionRepository
                 'user_id' => $userId,
             ),
             array('%s', '%s', '%s'),
+            array('%d', '%d')
+        );
+
+        return $updated !== false;
+    }
+
+    private function updateAiFallbackState(int $chatId, int $userId, bool $blocked): bool
+    {
+        $session = $this->findByChatForUser($chatId, $userId);
+        if (
+            !$session
+            || !in_array($session['status'], array('completed', 'aborted'), true)
+            || empty($session['state'][self::AI_FALLBACK_PENDING_KEY])
+        ) {
+            return false;
+        }
+
+        unset($session['state'][self::AI_FALLBACK_PENDING_KEY]);
+        if ($blocked) {
+            $session['state'][self::AI_FALLBACK_BLOCKED_KEY] = true;
+        } else {
+            unset($session['state'][self::AI_FALLBACK_BLOCKED_KEY]);
+        }
+
+        $stateJson = wp_json_encode($session['state']);
+        if (!is_string($stateJson)) {
+            $stateJson = '{}';
+        }
+
+        $updated = $this->wpdb->update(
+            $this->table,
+            array(
+                'state_json' => $stateJson,
+                'updated_at' => current_time('mysql', true),
+            ),
+            array(
+                'id' => (int) $session['id'],
+                'user_id' => $userId,
+            ),
+            array('%s', '%s'),
             array('%d', '%d')
         );
 

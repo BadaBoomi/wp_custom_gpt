@@ -11,6 +11,7 @@
     const fileInput = document.getElementById("wpcgpt-flow-file-input");
     const fileDeleteIdInput = document.getElementById("wpcgpt-flow-file-delete-id");
     const openAiDebugEnabledInput = document.getElementById("wpcgpt-openai-debug-enabled");
+    const aiFallbackEnabledInput = document.getElementById("wpcgpt-ai-fallback-enabled");
     const openAiDebugOutput = document.getElementById("wpcgpt-openai-debug-output");
     const tableIntegrityOutput = document.getElementById("wpcgpt-table-integrity-output");
 
@@ -24,6 +25,7 @@
     const fileRefreshButton = document.getElementById("wpcgpt-flow-file-refresh");
     const fileDeleteButton = document.getElementById("wpcgpt-flow-file-delete");
     const openAiDebugSaveButton = document.getElementById("wpcgpt-openai-debug-save");
+    const aiFallbackSaveButton = document.getElementById("wpcgpt-ai-fallback-save");
     const openAiDebugLoadButton = document.getElementById("wpcgpt-openai-debug-load");
     const tableIntegrityVerifyButton = document.getElementById("wpcgpt-table-integrity-verify");
     const tableIntegrityCheckButton = document.getElementById("wpcgpt-table-integrity-check");
@@ -247,13 +249,18 @@
         await refreshFlowFiles();
     }
 
-    async function loadDebugSetting() {
-        if (!openAiDebugEnabledInput) {
+    async function loadSettings() {
+        if (!openAiDebugEnabledInput && !aiFallbackEnabledInput) {
             return;
         }
 
         const data = await request("/settings", "GET");
-        openAiDebugEnabledInput.checked = !!(data && data.openai_debug_enabled);
+        if (openAiDebugEnabledInput) {
+            openAiDebugEnabledInput.checked = !!(data && data.openai_debug_enabled);
+        }
+        if (aiFallbackEnabledInput) {
+            aiFallbackEnabledInput.checked = !!(data && data.ai_fallback_enabled);
+        }
     }
 
     async function saveDebugSetting() {
@@ -269,6 +276,23 @@
             openAiDebugEnabledInput.checked
                 ? "OpenAI-Debug-Protokoll wurde aktiviert."
                 : "OpenAI-Debug-Protokoll wurde deaktiviert.",
+            false
+        );
+    }
+
+    async function saveAiFallbackSetting() {
+        if (!aiFallbackEnabledInput) {
+            throw new Error("AI-Fallback-Schalter ist nicht verfuegbar.");
+        }
+
+        await request("/settings", "POST", {
+            ai_fallback_enabled: aiFallbackEnabledInput.checked,
+        });
+
+        setStatus(
+            aiFallbackEnabledInput.checked
+                ? "AI-Fallback wurde aktiviert."
+                : "AI-Fallback wurde deaktiviert.",
             false
         );
     }
@@ -380,6 +404,7 @@
     bind(fileRefreshButton, refreshFlowFiles);
     bind(fileDeleteButton, deleteFlowFile);
     bind(openAiDebugSaveButton, saveDebugSetting);
+    bind(aiFallbackSaveButton, saveAiFallbackSetting);
     bind(openAiDebugLoadButton, loadDebugLog);
     bind(tableIntegrityVerifyButton, runTableIntegrityVerify);
     bind(tableIntegrityCheckButton, runTableIntegrityCheck);
@@ -391,7 +416,7 @@
         });
     }
 
-    loadDebugSetting().catch(function (error) {
-        setStatus(error instanceof Error ? error.message : "Debug-Einstellung konnte nicht geladen werden.", true);
+    loadSettings().catch(function (error) {
+        setStatus(error instanceof Error ? error.message : "Einstellungen konnten nicht geladen werden.", true);
     });
 })();

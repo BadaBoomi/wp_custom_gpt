@@ -257,6 +257,7 @@ class Plugin
         echo '    <input id="wpcgpt-flow-type" type="text" placeholder="collect_contact" style="width:100%;max-width:360px;" /></p>';
         echo '    <p><button type="button" id="wpcgpt-flow-load" class="button">Laden</button> <button type="button" id="wpcgpt-flow-list" class="button">Auflisten</button> <button type="button" id="wpcgpt-flow-template" class="button">Vorlage einfuegen</button></p>';
         echo '    <p><label><input id="wpcgpt-openai-debug-enabled" type="checkbox" /> OpenAI-Debug-Protokoll aktivieren (Request/Response im Server-Log)</label> <button type="button" id="wpcgpt-openai-debug-save" class="button">Debug-Einstellung speichern</button></p>';
+        echo '    <p><label><input id="wpcgpt-ai-fallback-enabled" type="checkbox" /> AI Fallback aktivieren falls Flow beendet oder abgebrochen</label> <button type="button" id="wpcgpt-ai-fallback-save" class="button">Fallback-Einstellung speichern</button></p>';
         echo '    <p><button type="button" id="wpcgpt-openai-debug-load" class="button">OpenAI-Debug-Log laden</button></p>';
         echo '    <pre id="wpcgpt-openai-debug-output" style="background:#fff;border:1px solid #ccd0d4;padding:10px;max-height:260px;overflow:auto;"></pre>';
         echo '    <p><button type="button" id="wpcgpt-table-integrity-verify" class="button">Tabellen-Integritaet nur pruefen</button> <button type="button" id="wpcgpt-table-integrity-check" class="button">Tabellen-Integritaet pruefen und reparieren</button></p>';
